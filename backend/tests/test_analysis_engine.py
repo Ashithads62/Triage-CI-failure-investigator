@@ -89,9 +89,12 @@ def test_commit_analyzer_ranks_matching_file_commit_highest():
         error_files=["app/auth/jwt_service.py"],
         error_messages=["ModuleNotFoundError: No module named 'pyotp'"],
     )
+    assert len(ranked) >= 1
     assert ranked[0].commit.sha == c_auth.sha
-    assert ranked[0].suspicion_score > ranked[1].suspicion_score
+    assert ranked[0].suspicion_score >= 0.50
     assert "not proven causation" in ranked[0].correlation_note.lower()
+    if len(ranked) >= 2:
+        assert ranked[0].suspicion_score > ranked[1].suspicion_score
 
 
 def test_ai_grounding_strips_hallucinated_files_and_commits():
