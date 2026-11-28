@@ -1,5 +1,6 @@
 // API Service - all backend communication goes through this module
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import axios, { AxiosError } from 'axios'
+import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
@@ -161,6 +162,7 @@ export interface TestCase {
 export interface TestExecution {
   id: number
   workflow_run_id: number
+  test_name: string
   run_number?: number
   branch: string
   status: string

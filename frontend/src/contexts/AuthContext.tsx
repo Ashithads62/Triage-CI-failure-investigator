@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { authApi, getAxiosErrorMessage, User } from '../services/api'
+import { authApi } from '../services/api'
+import type { User } from '../services/api'
 
 interface AuthContextValue {
   user: User | null

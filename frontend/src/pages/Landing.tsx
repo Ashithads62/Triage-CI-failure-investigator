@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Zap, Shield, GitBranch, Brain, ArrowRight, ChevronRight, CheckCircle } from 'lucide-react'
+import { Zap, Shield, GitBranch, Brain, ArrowRight, CheckCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { getAxiosErrorMessage } from '../services/api'

@@ -111,6 +111,7 @@ class ErrorGroupDetailOut(ErrorGroupOut):
 class TestExecutionOut(BaseModel):
     id: int
     workflow_run_id: int
+    test_name: str = ""
     run_number: Optional[int] = None
     branch: str = ""
     status: str

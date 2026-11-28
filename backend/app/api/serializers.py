@@ -138,6 +138,7 @@ def serialize_test_execution(ex: TestExecution) -> TestExecutionOut:
     return TestExecutionOut(
         id=ex.id,
         workflow_run_id=ex.workflow_run_id,
+        test_name=ex.test_name,
         run_number=ex.workflow_run.run_number if ex.workflow_run else None,
         branch=ex.workflow_run.branch if ex.workflow_run else "",
         status=ex.status,
