@@ -34,7 +34,7 @@ ERROR_PATTERNS = [
     ("syntax_error", "critical", re.compile(r"\b(SyntaxError|IndentationError|TS\d{4}:)\b[:\s]*(.*)")),
     ("timeout", "high", re.compile(r"\b(TimeoutError|ReadTimeout|ConnectTimeout|timed out|Exceeded timeout)\b[:\s]*(.*)", re.IGNORECASE)),
     ("network", "high", re.compile(r"\b(ConnectionRefusedError|ConnectionError|ECONNREFUSED|ENOTFOUND|HTTPError|502 Bad Gateway|503 Service Unavailable)\b[:\s]*(.*)")),
-    ("assertion", "high", re.compile(r"\b(AssertionError|AssertionFailed|Expected .* to (?:equal|be|contain|match))\b[:\s]*(.*)")),
+    ("assertion", "high", re.compile(r"\b(AssertionError|AssertionFailed|Expected .* to (?:equal|be|contain|match)|Failed: DID NOT RAISE)\b[:\s]*(.*)")),
     ("dependency", "high", re.compile(r"(npm ERR!|pip(?:3)? .*ERROR:|Could not find a version that satisfies|ERESOLVE unable to resolve)(.*)")),
     ("exception", "high", re.compile(r"\b([A-Z][A-Za-z]+(?:Error|Exception))\b:\s*(.+)")),
     ("build_error", "medium", re.compile(r"^##\[error\](.+)$")),

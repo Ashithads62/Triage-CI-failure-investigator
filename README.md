@@ -56,6 +56,12 @@ Triage is a full-stack SaaS developer tool that automatically investigates faile
    - Open `http://localhost:5173/login` and click **Try Demo Mode** (or register a new account, which auto-seeds 2 realistic sample repositories: `acme-cloud/payment-gateway-api` and `acme-cloud/checkout-web-app`).
    - Open a pending failed workflow run -> click **Investigate** -> inspect Error Groups, Flaky Tests, Suspect Commits, AI Investigation, PR Reports, and submit Feedback.
 
+4. **Real GitHub Repository Mentor Demonstration**
+   - Create a scoped GitHub Personal Access Token (Fine-grained: `Metadata: Read`, `Actions: Read`, `Contents: Read`, `Pull requests: Read/Write` if publishing PR comments; or Classic: `repo` scope) or configure a GitHub OAuth App (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`).
+   - In Triage, go to **Repositories -> Add Repository**, authorize GitHub, and click **Connect** on one of your repositories.
+   - To safely trigger a real CI failure without breaking `main`, create a temporary branch (`git checkout -b demo/ci-failure-test`), add a failing test or missing import, push the branch, and wait for GitHub Actions to fail.
+   - Click **Refresh from GitHub** on **Workflow Runs**, click **Investigate** on the failed run, and inspect the parsed logs, suspect commit, and Gemini/Rule-Based AI diagnosis.
+
 ### Option B: Full Stack with Docker Compose (PostgreSQL + Redis + RQ Worker)
 
 ```bash

@@ -36,7 +36,7 @@ export default function FlakyTestDetailPage() {
   return (
     <AppLayout>
       <PageShell>
-        <Link to="/flaky-tests" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 mb-4">
+        <Link to="/flaky-tests" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#2563EB] mb-4">
           <ArrowLeft size={13} /> Back to Flaky Tests
         </Link>
 
@@ -51,26 +51,26 @@ export default function FlakyTestDetailPage() {
             />
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="metric-card"><p className="text-xs text-slate-400">Total Runs</p><p className="text-2xl font-bold mt-1">{test.total_runs}</p></div>
-              <div className="metric-card"><p className="text-xs text-slate-400">Passed</p><p className="text-2xl font-bold text-emerald-400 mt-1">{test.pass_count}</p></div>
-              <div className="metric-card"><p className="text-xs text-slate-400">Failed</p><p className="text-2xl font-bold text-red-400 mt-1">{test.fail_count}</p></div>
-              <div className="metric-card"><p className="text-xs text-slate-400">State Flips</p><p className="text-2xl font-bold text-amber-400 mt-1">{test.transition_count}</p></div>
+              <div className="metric-card"><p className="text-xs text-[#64748B]">Total Runs</p><p className="text-2xl font-bold text-[#1E293B] mt-1">{test.total_runs}</p></div>
+              <div className="metric-card"><p className="text-xs text-[#64748B]">Passed</p><p className="text-2xl font-bold text-[#16A34A] mt-1">{test.pass_count}</p></div>
+              <div className="metric-card"><p className="text-xs text-[#64748B]">Failed</p><p className="text-2xl font-bold text-[#DC2626] mt-1">{test.fail_count}</p></div>
+              <div className="metric-card"><p className="text-xs text-[#64748B]">State Flips</p><p className="text-2xl font-bold text-[#D97706] mt-1">{test.transition_count}</p></div>
             </div>
 
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-slate-200 mb-4">Chronological Pass / Fail Pattern</h2>
+              <h2 className="text-sm font-semibold text-[#1E293B] mb-4">Chronological Pass / Fail Pattern</h2>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
-                    <YAxis domain={[-1, 1]} ticks={[-1, 1]} tickFormatter={v => v > 0 ? 'PASS' : 'FAIL'} stroke="#64748b" fontSize={11} />
+                    <XAxis dataKey="label" stroke="#64748B" fontSize={11} />
+                    <YAxis domain={[-1, 1]} ticks={[-1, 1]} tickFormatter={v => v > 0 ? 'PASS' : 'FAIL'} stroke="#64748B" fontSize={11} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: 8, fontSize: 12 }}
+                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 10, fontSize: 12 }}
                       formatter={(_v, _n, item) => [item.payload.status.toUpperCase(), 'Result']}
                     />
                     <Bar dataKey="outcome" radius={[4, 4, 4, 4]}>
                       {chartData.map((entry, index) => (
-                        <Cell key={index} fill={entry.status === 'passed' ? '#10b981' : '#ef4444'} />
+                        <Cell key={index} fill={entry.status === 'passed' ? '#16A34A' : '#DC2626'} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -79,15 +79,15 @@ export default function FlakyTestDetailPage() {
             </div>
 
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-slate-200 mb-4">Execution History</h2>
+              <h2 className="text-sm font-semibold text-[#1E293B] mb-4">Execution History</h2>
               <div className="space-y-2">
                 {test.executions.map(ex => (
-                  <div key={ex.id} className="p-3 rounded-lg bg-navy-800/60 flex items-start justify-between gap-4">
+                  <div key={ex.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-start justify-between gap-4">
                     <div>
-                      <Link to={`/workflows/${ex.workflow_run_id}`} className="text-xs font-medium text-blue-400 hover:text-blue-300">
+                      <Link to={`/workflows/${ex.workflow_run_id}`} className="text-xs font-semibold text-[#2563EB] hover:underline">
                         Workflow Run {ex.run_number ? `#${ex.run_number}` : ex.workflow_run_id} ({ex.branch})
                       </Link>
-                      {ex.error_message && <p className="text-xs font-mono text-red-300 mt-1">{ex.error_message}</p>}
+                      {ex.error_message && <p className="text-xs font-mono text-[#DC2626] mt-1">{ex.error_message}</p>}
                     </div>
                     <span className={ex.status === 'passed' ? 'badge-success' : 'badge-danger'}>
                       {ex.status === 'passed' ? <CheckCircle size={11} /> : <XCircle size={11} />}

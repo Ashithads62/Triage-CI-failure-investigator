@@ -36,39 +36,39 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy-950 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="w-11 h-11 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+        <div className="text-center mb-7">
+          <div className="w-11 h-11 bg-[#2563EB] rounded-xl flex items-center justify-center mx-auto mb-3 shadow-sm">
             <Zap size={22} className="text-white" />
           </div>
-          <h1 className="text-xl font-bold text-slate-100">Set new password</h1>
-          <p className="text-sm text-slate-400 mt-1">Enter your reset token and choose a strong password</p>
+          <h1 className="text-xl font-bold text-[#1E293B]">Set new password</h1>
+          <p className="text-sm text-[#64748B] mt-1">Enter your reset token and choose a strong password</p>
         </div>
 
-        <div className="card p-6">
+        <div className="card p-6 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Reset Token</label>
+              <label className="block text-xs font-medium text-[#1E293B] mb-1.5">Reset Token</label>
               <input className="input font-mono text-xs" value={token} onChange={e => setToken(e.target.value)} required />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">New Password</label>
-              <input className="input" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
+              <label className="block text-xs font-medium text-[#1E293B] mb-1.5">New Password</label>
+              <input className="input text-sm" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Confirm Password</label>
-              <input className="input" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
+              <label className="block text-xs font-medium text-[#1E293B] mb-1.5">Confirm Password</label>
+              <input className="input text-sm" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full flex items-center justify-center gap-2">
+            <button type="submit" disabled={loading} className="btn-primary w-full flex items-center justify-center gap-2 text-sm">
               {loading && <Loader2 size={15} className="animate-spin" />}
               {loading ? 'Updating…' : 'Reset password'}
             </button>
           </form>
         </div>
 
-        <p className="text-center text-sm text-slate-400 mt-5">
-          <Link to="/login" className="text-blue-400 hover:text-blue-300">Back to login</Link>
+        <p className="text-center text-sm text-[#64748B] mt-5">
+          <Link to="/login" className="text-[#2563EB] hover:underline font-medium">Back to login</Link>
         </p>
       </div>
     </div>

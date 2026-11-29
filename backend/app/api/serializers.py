@@ -40,6 +40,7 @@ def serialize_repository(repo: Repository, run_count: int = 0, failed_count: int
         owner=repo.owner,
         name=repo.name,
         full_name=repo.full_name,
+        description=repo.description,
         default_branch=repo.default_branch,
         github_repo_id=repo.github_repo_id,
         is_connected=repo.is_connected,

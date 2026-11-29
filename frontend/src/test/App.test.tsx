@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
-import { authApi, analyticsApi, repoApi } from '../services/api'
+import { authApi, analyticsApi, repoApi, workflowApi, githubApi } from '../services/api'
 
 vi.mock('../services/api', async () => {
   const actual = await vi.importActual<typeof import('../services/api')>('../services/api')
@@ -25,7 +25,19 @@ vi.mock('../services/api', async () => {
     repoApi: {
       ...actual.repoApi,
       list: vi.fn(),
+      connect: vi.fn(),
       seedDemo: vi.fn(),
+    },
+    workflowApi: {
+      ...actual.workflowApi,
+      list: vi.fn(),
+      investigate: vi.fn(),
+    },
+    githubApi: {
+      ...actual.githubApi,
+      listRemoteRepos: vi.fn(),
+      connectPAT: vi.fn(),
+      getLoginUrl: vi.fn(),
     },
   }
 })
@@ -95,17 +107,80 @@ describe('Triage Frontend', () => {
     } as any)
 
     vi.mocked(repoApi.list).mockResolvedValue({ data: [] } as any)
+    vi.mocked(workflowApi.list).mockResolvedValue({ data: [] } as any)
 
     window.history.pushState({}, '', '/login')
     render(<App />)
 
     await userEvent.type(await screen.findByPlaceholderText('you@company.com'), 'priya@example.com')
     await userEvent.type(screen.getByPlaceholderText('••••••••'), 'StrongPassword123!')
-    await userEvent.click(screen.getByRole('button', { name: /Sign in/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Sign In/i }))
 
     await waitFor(() => {
-      expect(screen.getByText('CI Failure Overview')).toBeInTheDocument()
-      expect(screen.getByText('Demo')).toBeInTheDocument()
+      expect(screen.getByText(/Welcome back/i)).toBeInTheDocument()
+      expect(screen.getByText('Demo Mode')).toBeInTheDocument()
+    })
+  })
+
+  it('connects a real GitHub repository from the remote repository picker', async () => {
+    vi.mocked(authApi.me).mockResolvedValue({
+      data: {
+        id: 1,
+        name: 'Ashitha',
+        email: 'ashitha@example.com',
+        is_active: true,
+        github_connected: true,
+        github_username: 'ashitha-dev',
+        preferred_theme: 'light',
+        flaky_min_runs: 3,
+        created_at: new Date().toISOString(),
+      },
+    } as any)
+    vi.mocked(repoApi.list).mockResolvedValue({ data: [] } as any)
+    vi.mocked(githubApi.listRemoteRepos).mockResolvedValue({
+      data: [
+        {
+          github_repo_id: '123',
+          owner: 'ashitha-dev',
+          name: 'campus-api',
+          full_name: 'ashitha-dev/campus-api',
+          description: 'Real FastAPI project',
+          default_branch: 'main',
+          private: false,
+        },
+      ],
+    } as any)
+    vi.mocked(repoApi.connect).mockResolvedValue({
+      data: {
+        id: 10,
+        owner: 'ashitha-dev',
+        name: 'campus-api',
+        full_name: 'ashitha-dev/campus-api',
+        description: 'Real FastAPI project',
+        default_branch: 'main',
+        is_connected: true,
+        is_selected: true,
+        is_demo: false,
+        webhook_configured: false,
+        auto_publish_pr_reports: false,
+        created_at: new Date().toISOString(),
+        run_count: 1,
+        failed_count: 1,
+      },
+    } as any)
+
+    window.history.pushState({}, '', '/repositories')
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Add Repository/i }))
+    expect(await screen.findByText('ashitha-dev/campus-api')).toBeInTheDocument()
+    expect(screen.getByText('Real FastAPI project')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Connect$/i }))
+    await waitFor(() => {
+      expect(repoApi.connect).toHaveBeenCalledWith(
+        expect.objectContaining({ owner: 'ashitha-dev', name: 'campus-api' })
+      )
     })
   })
 })

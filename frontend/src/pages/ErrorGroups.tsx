@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Search } from 'lucide-react'
 import {
   AppLayout, PageShell, PageHeader, LoadingState, ErrorState, EmptyState
@@ -8,12 +8,13 @@ import { errorApi, repoApi, getAxiosErrorMessage } from '../services/api'
 import type { ErrorGroup, Repository } from '../services/api'
 
 export default function ErrorGroupsPage() {
+  const [params] = useSearchParams()
   const [groups, setGroups] = useState<ErrorGroup[]>([])
   const [repos, setRepos] = useState<Repository[]>([])
   const [repoId, setRepoId] = useState('')
   const [category, setCategory] = useState('')
   const [severity, setSeverity] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(params.get('search') || '')
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
 
@@ -40,11 +41,6 @@ export default function ErrorGroupsPage() {
 
   useEffect(() => { load() }, [repoId, category, severity])
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    load()
-  }
-
   return (
     <AppLayout>
       <PageShell>
@@ -53,12 +49,12 @@ export default function ErrorGroupsPage() {
           subtitle="Normalized and fingerprinted CI errors clustered across workflow runs"
         />
 
-        <form onSubmit={handleSearch} className="card p-4 mb-6 grid md:grid-cols-5 gap-3">
+        <form onSubmit={e => { e.preventDefault(); load() }} className="card p-3.5 mb-6 grid md:grid-cols-5 gap-3">
           <div className="relative md:col-span-2">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               className="input pl-8 text-sm"
-              placeholder="Search normalized error messages..."
+              placeholder="Search normalized error messages…"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -101,7 +97,7 @@ export default function ErrorGroupsPage() {
               <Link
                 key={grp.id}
                 to={`/errors/${grp.id}`}
-                className="card p-4 block hover:border-slate-600 transition-colors"
+                className="card p-4 block hover:border-blue-200 hover:shadow-md transition-all"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
@@ -114,16 +110,16 @@ export default function ErrorGroupsPage() {
                         {grp.status}
                       </span>
                       {grp.is_demo && <span className="badge-demo">Demo</span>}
-                      <span className="text-xs text-slate-500">{grp.repository_name}</span>
+                      <span className="text-xs text-[#64748B]">{grp.repository_name}</span>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-100 truncate">{grp.title}</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-sm font-semibold text-[#1E293B] truncate">{grp.title}</h3>
+                    <p className="text-xs text-[#64748B] mt-1">
                       First seen: {new Date(grp.first_seen_at).toLocaleString()} · Latest: {new Date(grp.last_seen_at).toLocaleString()}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-lg font-bold text-slate-100">{grp.occurrence_count}</span>
-                    <span className="block text-[11px] text-slate-500">occurrences</span>
+                    <span className="text-lg font-bold text-[#1E293B]">{grp.occurrence_count}</span>
+                    <span className="block text-[11px] text-[#64748B]">occurrences</span>
                   </div>
                 </div>
               </Link>

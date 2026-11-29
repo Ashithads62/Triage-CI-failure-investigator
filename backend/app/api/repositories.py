@@ -85,12 +85,14 @@ def connect_repository(
     # Verify access via GitHub if user has connected a token
     gh_repo_id = payload.github_repo_id
     default_branch = payload.default_branch
+    description = payload.description
     token = decrypt_secret(current_user.encrypted_github_token or "")
     if token:
         try:
             gh_data = GitHubClient(token).get_repository(payload.owner.strip(), payload.name.strip())
             gh_repo_id = str(gh_data.get("id") or gh_repo_id or "")
             default_branch = gh_data.get("default_branch") or default_branch
+            description = gh_data.get("description") if gh_data.get("description") is not None else description
         except GitHubAPIError as exc:
             raise HTTPException(status_code=exc.status_code, detail=str(exc))
 
@@ -99,6 +101,7 @@ def connect_repository(
         owner=payload.owner.strip(),
         name=payload.name.strip(),
         full_name=full_name,
+        description=description,
         default_branch=default_branch,
         github_repo_id=gh_repo_id,
         is_connected=True,
@@ -109,7 +112,22 @@ def connect_repository(
     db.add(repo)
     db.commit()
     db.refresh(repo)
-    return serialize_repository(repo)
+
+    run_count = 0
+    failed_count = 0
+    if token:
+        try:
+            _sync_runs_for_repo(db, repo, token)
+            run_count = db.query(WorkflowRun).filter(WorkflowRun.repository_id == repo.id).count()
+            failed_count = (
+                db.query(WorkflowRun)
+                .filter(WorkflowRun.repository_id == repo.id, WorkflowRun.conclusion == "failure")
+                .count()
+            )
+        except GitHubAPIError:
+            pass
+
+    return serialize_repository(repo, run_count=run_count, failed_count=failed_count)
 
 
 @router.post("/seed-demo")
@@ -160,6 +178,72 @@ def disconnect_repository(
     return None
 
 
+def _sync_runs_for_repo(db: Session, repo: Repository, token: str, per_page: int = 20) -> int:
+    """Fetch workflow runs from GitHub, inserting new runs and updating status/conclusion on existing ones."""
+    client = GitHubClient(token)
+    gh_runs = client.list_workflow_runs(repo.owner, repo.name, per_page=per_page)
+
+    imported = 0
+    for item in gh_runs:
+        gh_id = str(item["id"])
+        started_str = item.get("run_started_at") or item.get("created_at")
+        updated_str = item.get("updated_at")
+        started_at = (
+            datetime.fromisoformat(started_str.replace("Z", "+00:00"))
+            if started_str
+            else datetime.now(timezone.utc)
+        )
+        completed_at = (
+            datetime.fromisoformat(updated_str.replace("Z", "+00:00"))
+            if updated_str and item.get("status") == "completed"
+            else None
+        )
+        duration = int((completed_at - started_at).total_seconds()) if completed_at else 0
+        run_status = item.get("status") or "completed"
+        conclusion = item.get("conclusion") or ("running" if run_status != "completed" else "unknown")
+        prs = item.get("pull_requests") or []
+        pr_number = prs[0]["number"] if prs else None
+        head_commit = item.get("head_commit") or {}
+
+        existing = (
+            db.query(WorkflowRun)
+            .filter(WorkflowRun.repository_id == repo.id, WorkflowRun.github_run_id == gh_id)
+            .first()
+        )
+        if existing:
+            existing.status = run_status
+            existing.conclusion = conclusion
+            existing.completed_at = completed_at
+            existing.duration_seconds = max(0, duration)
+            if conclusion == "failure" and existing.analysis_status not in ("completed", "processing"):
+                existing.analysis_status = "pending"
+            continue
+
+        run = WorkflowRun(
+            repository_id=repo.id,
+            github_run_id=gh_id,
+            run_number=item.get("run_number"),
+            workflow_name=item.get("name") or "GitHub Actions Workflow",
+            branch=item.get("head_branch") or repo.default_branch,
+            commit_sha=item.get("head_sha") or "",
+            commit_message=head_commit.get("message"),
+            pr_number=pr_number,
+            status=run_status,
+            conclusion=conclusion,
+            duration_seconds=max(0, duration),
+            html_url=item.get("html_url"),
+            started_at=started_at,
+            completed_at=completed_at,
+            analysis_status="pending" if conclusion == "failure" else "completed",
+            is_demo=False,
+        )
+        db.add(run)
+        imported += 1
+
+    db.commit()
+    return imported
+
+
 @router.post("/{repo_id}/sync")
 def sync_github_workflow_runs(
     repo_id: int,
@@ -181,62 +265,21 @@ def sync_github_workflow_runs(
             detail="Connect your GitHub account or Personal Access Token in Settings to sync live runs.",
         )
 
-    client = GitHubClient(token)
     try:
-        gh_runs = client.list_workflow_runs(repo.owner, repo.name, per_page=15)
+        imported = _sync_runs_for_repo(db, repo, token, per_page=20)
     except GitHubAPIError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc))
 
-    imported = 0
-    for item in gh_runs:
-        gh_id = str(item["id"])
-        existing = (
-            db.query(WorkflowRun)
-            .filter(WorkflowRun.repository_id == repo.id, WorkflowRun.github_run_id == gh_id)
-            .first()
-        )
-        if existing:
-            continue
+    total_runs = db.query(WorkflowRun).filter(WorkflowRun.repository_id == repo.id).count()
+    if total_runs == 0:
+        return {
+            "message": (
+                f"No GitHub Actions workflow runs found in {repo.full_name}. "
+                "Verify that .github/workflows/*.yml is at the repository root and has been triggered."
+            ),
+            "imported": 0,
+        }
 
-        started_str = item.get("run_started_at") or item.get("created_at")
-        updated_str = item.get("updated_at")
-        started_at = (
-            datetime.fromisoformat(started_str.replace("Z", "+00:00"))
-            if started_str
-            else datetime.now(timezone.utc)
-        )
-        completed_at = (
-            datetime.fromisoformat(updated_str.replace("Z", "+00:00"))
-            if updated_str
-            else None
-        )
-        duration = int((completed_at - started_at).total_seconds()) if completed_at else 0
-        prs = item.get("pull_requests") or []
-        pr_number = prs[0]["number"] if prs else None
-        head_commit = item.get("head_commit") or {}
-
-        run = WorkflowRun(
-            repository_id=repo.id,
-            github_run_id=gh_id,
-            run_number=item.get("run_number"),
-            workflow_name=item.get("name") or "GitHub Actions Workflow",
-            branch=item.get("head_branch") or repo.default_branch,
-            commit_sha=item.get("head_sha") or "",
-            commit_message=head_commit.get("message"),
-            pr_number=pr_number,
-            status=item.get("status") or "completed",
-            conclusion=item.get("conclusion") or "unknown",
-            duration_seconds=max(0, duration),
-            html_url=item.get("html_url"),
-            started_at=started_at,
-            completed_at=completed_at,
-            analysis_status="pending" if item.get("conclusion") == "failure" else "completed",
-            is_demo=False,
-        )
-        db.add(run)
-        imported += 1
-
-    db.commit()
     return {"message": f"Synced {imported} new workflow run(s) from GitHub.", "imported": imported}
 
 

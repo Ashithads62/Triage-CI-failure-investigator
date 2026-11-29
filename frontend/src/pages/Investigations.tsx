@@ -61,7 +61,7 @@ export default function InvestigationsPage() {
         {!loading && !err && items.length > 0 && (
           <div className="space-y-3">
             {items.map(inv => (
-              <Link key={inv.id} to={`/investigations/${inv.id}`} className="card p-5 block hover:border-slate-600 transition-colors">
+              <Link key={inv.id} to={`/investigations/${inv.id}`} className="card p-5 block hover:border-purple-200 hover:shadow-md transition-all">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-1.5">
@@ -70,13 +70,13 @@ export default function InvestigationsPage() {
                         {inv.confidence_label} ({Math.round(inv.confidence_score * 100)}%)
                       </span>
                       {inv.is_demo && <span className="badge-demo">Demo</span>}
-                      <span className="text-xs text-slate-500">{inv.repository_name} · {inv.branch}</span>
+                      <span className="text-xs text-[#64748B]">{inv.repository_name} · {inv.branch}</span>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-100">{inv.workflow_name}</h3>
-                    <p className="text-xs text-slate-300 mt-1">{inv.failure_summary}</p>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-1">Likely cause: {inv.likely_root_cause}</p>
+                    <h3 className="text-sm font-semibold text-[#1E293B]">{inv.workflow_name}</h3>
+                    <p className="text-xs text-[#1E293B] mt-1">{inv.failure_summary}</p>
+                    <p className="text-xs text-[#64748B] mt-1 line-clamp-1">Likely cause: {inv.likely_root_cause}</p>
                   </div>
-                  <ArrowRight size={16} className="text-slate-500 shrink-0 mt-1" />
+                  <ArrowRight size={16} className="text-slate-400 shrink-0 mt-1" />
                 </div>
               </Link>
             ))}

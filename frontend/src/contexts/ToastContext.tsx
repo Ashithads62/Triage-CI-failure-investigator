@@ -28,17 +28,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const remove = (id: string) => setToasts(prev => prev.filter(t => t.id !== id))
 
   const icons = {
-    success: <CheckCircle size={16} className="text-emerald-400 shrink-0" />,
-    error: <XCircle size={16} className="text-red-400 shrink-0" />,
-    warning: <AlertTriangle size={16} className="text-amber-400 shrink-0" />,
-    info: <Info size={16} className="text-blue-400 shrink-0" />,
+    success: <CheckCircle size={16} className="text-[#16A34A] shrink-0 mt-0.5" />,
+    error: <XCircle size={16} className="text-[#DC2626] shrink-0 mt-0.5" />,
+    warning: <AlertTriangle size={16} className="text-[#D97706] shrink-0 mt-0.5" />,
+    info: <Info size={16} className="text-[#2563EB] shrink-0 mt-0.5" />,
   }
 
   const borders = {
-    success: 'border-emerald-500/30',
-    error: 'border-red-500/30',
-    warning: 'border-amber-500/30',
-    info: 'border-blue-500/30',
+    success: 'border-emerald-200',
+    error: 'border-red-200',
+    warning: 'border-amber-200',
+    info: 'border-blue-200',
   }
 
   return (
@@ -51,10 +51,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 w-80 max-w-full">
         {toasts.map(t => (
-          <div key={t.id} className={`toast-enter flex items-start gap-3 bg-navy-800 border ${borders[t.type]} rounded-lg p-3 shadow-xl`}>
+          <div key={t.id} className={`toast-enter flex items-start gap-3 bg-white border ${borders[t.type]} rounded-xl p-3.5 shadow-lg`}>
             {icons[t.type]}
-            <span className="text-sm text-slate-200 flex-1 leading-relaxed">{t.message}</span>
-            <button onClick={() => remove(t.id)} className="text-slate-500 hover:text-slate-300 shrink-0">
+            <span className="text-sm text-[#1E293B] flex-1 leading-relaxed">{t.message}</span>
+            <button onClick={() => remove(t.id)} className="text-slate-400 hover:text-slate-600 shrink-0">
               <X size={14} />
             </button>
           </div>

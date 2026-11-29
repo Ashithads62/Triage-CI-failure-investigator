@@ -26,6 +26,7 @@ router = APIRouter(prefix="/api/workflows", tags=["Workflow Runs"])
 def list_workflow_runs(
     repository_id: Optional[int] = Query(None),
     conclusion: Optional[str] = Query(None),
+    run_status: Optional[str] = Query(None, alias="status"),
     analysis_status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
     current_user: User = Depends(get_current_user),
@@ -40,6 +41,8 @@ def list_workflow_runs(
         query = query.filter(WorkflowRun.repository_id == repository_id)
     if conclusion:
         query = query.filter(WorkflowRun.conclusion == conclusion)
+    if run_status:
+        query = query.filter(WorkflowRun.status == run_status)
     if analysis_status:
         query = query.filter(WorkflowRun.analysis_status == analysis_status)
 

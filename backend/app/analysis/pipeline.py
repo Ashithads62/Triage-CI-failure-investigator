@@ -67,6 +67,8 @@ def _sync_live_github_context(db: Session, repo: Repository, run: WorkflowRun) -
                 db.flush()
         except GitHubAPIError as exc:
             logger.warning("Could not download GitHub logs for run %s: %s", run.id, exc)
+            if exc.status_code in (401, 403, 410):
+                raise RuntimeError(str(exc)) from exc
 
     existing_commits = (
         db.query(CommitRecord)

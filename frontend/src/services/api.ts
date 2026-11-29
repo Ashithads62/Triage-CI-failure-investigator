@@ -62,6 +62,7 @@ export interface Repository {
   owner: string
   name: string
   full_name: string
+  description?: string
   default_branch: string
   github_repo_id?: string
   is_connected: boolean
@@ -324,7 +325,7 @@ export const authApi = {
 
 export const repoApi = {
   list: () => api.get<Repository[]>('/api/repositories'),
-  connect: (data: { owner: string; name: string; default_branch?: string; github_repo_id?: string }) =>
+  connect: (data: { owner: string; name: string; description?: string; default_branch?: string; github_repo_id?: string }) =>
     api.post<Repository>('/api/repositories', data),
   seedDemo: () => api.post('/api/repositories/seed-demo'),
   update: (id: number, data: Partial<Repository>) => api.patch<Repository>(`/api/repositories/${id}`, data),
@@ -337,7 +338,7 @@ export const repoApi = {
 }
 
 export const workflowApi = {
-  list: (params?: { repository_id?: number; conclusion?: string; analysis_status?: string; limit?: number }) =>
+  list: (params?: { repository_id?: number; conclusion?: string; status?: string; analysis_status?: string; limit?: number }) =>
     api.get<WorkflowRun[]>('/api/workflows', { params }),
   get: (id: number) => api.get<WorkflowRunDetail>(`/api/workflows/${id}`),
   investigate: (id: number, force?: boolean) =>
@@ -398,7 +399,7 @@ export const githubApi = {
   disconnect: () => api.post('/api/github/disconnect'),
   listRemoteRepos: () => api.get<Array<{
     github_repo_id: string; owner: string; name: string;
-    full_name: string; default_branch: string; private: boolean;
+    full_name: string; description?: string; default_branch: string; private: boolean; html_url?: string;
   }>>('/api/github/remote-repos'),
 }
 

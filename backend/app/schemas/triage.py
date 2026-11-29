@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class RepositoryCreate(BaseModel):
     owner: str = Field(..., min_length=1, max_length=120)
     name: str = Field(..., min_length=1, max_length=120)
+    description: Optional[str] = None
     default_branch: str = Field(default="main", min_length=1, max_length=120)
     github_repo_id: Optional[str] = None
     auto_publish_pr_reports: bool = False
@@ -23,6 +24,7 @@ class RepositoryOut(BaseModel):
     owner: str
     name: str
     full_name: str
+    description: Optional[str] = None
     default_branch: str
     github_repo_id: Optional[str] = None
     is_connected: bool

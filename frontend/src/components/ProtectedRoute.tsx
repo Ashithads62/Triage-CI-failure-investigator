@@ -8,10 +8,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-navy-950 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="animate-spin text-blue-500" size={32} />
-          <span className="text-slate-400 text-sm">Loading Triage...</span>
+          <Loader2 className="animate-spin text-[#2563EB]" size={32} />
+          <span className="text-[#64748B] text-sm font-medium">Loading Triage…</span>
         </div>
       </div>
     )

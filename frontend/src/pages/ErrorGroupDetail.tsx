@@ -42,7 +42,7 @@ export default function ErrorGroupDetailPage() {
   return (
     <AppLayout>
       <PageShell>
-        <Link to="/errors" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 mb-4">
+        <Link to="/errors" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#2563EB] mb-4">
           <ArrowLeft size={13} /> Back to Error Groups
         </Link>
 
@@ -57,7 +57,7 @@ export default function ErrorGroupDetailPage() {
               action={
                 group.status !== 'resolved' ? (
                   <button onClick={() => toggleStatus('resolved')} className="btn-secondary text-sm flex items-center gap-1.5">
-                    <CheckCircle size={14} /> Mark Resolved
+                    <CheckCircle size={14} className="text-[#16A34A]" /> Mark Resolved
                   </button>
                 ) : (
                   <button onClick={() => toggleStatus('recurring')} className="btn-secondary text-sm">Reopen Group</button>
@@ -67,29 +67,29 @@ export default function ErrorGroupDetailPage() {
 
             {group.sample_stack_trace && (
               <div className="card p-5">
-                <h2 className="text-sm font-semibold text-slate-200 mb-3">Representative Stack Trace</h2>
+                <h2 className="text-sm font-semibold text-[#1E293B] mb-3">Representative Stack Trace</h2>
                 <pre className="log-panel">{group.sample_stack_trace}</pre>
               </div>
             )}
 
             <div className="card p-5">
-              <h2 className="text-sm font-semibold text-slate-200 mb-4">
+              <h2 className="text-sm font-semibold text-[#1E293B] mb-4">
                 Workflow Run Occurrences ({group.occurrences.length})
               </h2>
               <div className="space-y-3">
                 {group.occurrences.map(occ => (
-                  <div key={occ.id} className="p-4 rounded-lg bg-navy-800/60 border border-slate-700/40">
+                  <div key={occ.id} className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <Link to={`/workflows/${occ.workflow_run_id}`} className="text-sm font-medium text-blue-400 hover:text-blue-300">
+                      <Link to={`/workflows/${occ.workflow_run_id}`} className="text-sm font-semibold text-[#2563EB] hover:underline">
                         {occ.workflow_name} {occ.run_number ? `#${occ.run_number}` : ''} ({occ.branch})
                       </Link>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-[#64748B]">
                         Similarity: {Math.round(occ.similarity_score * 100)}% · {new Date(occ.occurred_at).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-xs font-mono text-red-300">{occ.raw_message}</p>
+                    <p className="text-xs font-mono text-[#DC2626]">{occ.raw_message}</p>
                     {occ.log_excerpt && (
-                      <pre className="log-panel mt-3 max-h-40">{occ.log_excerpt}</pre>
+                      <pre className="log-panel mt-3 max-h-40 bg-white">{occ.log_excerpt}</pre>
                     )}
                   </div>
                 ))}

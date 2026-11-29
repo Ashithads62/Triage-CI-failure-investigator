@@ -142,8 +142,10 @@ def list_remote_github_repos(current_user: User = Depends(get_current_user)):
                 "owner": r["owner"]["login"],
                 "name": r["name"],
                 "full_name": r["full_name"],
+                "description": r.get("description") or "",
                 "default_branch": r.get("default_branch", "main"),
                 "private": r.get("private", False),
+                "html_url": r.get("html_url"),
             }
             for r in repos
         ]

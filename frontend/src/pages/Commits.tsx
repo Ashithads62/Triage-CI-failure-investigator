@@ -46,9 +46,9 @@ export default function CommitsPage() {
           }
         />
 
-        <div className="card p-4 mb-6 border-blue-500/30 bg-blue-500/5 flex items-start gap-3">
-          <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-slate-300 leading-relaxed">
+        <div className="card p-4 mb-6 border-blue-200 bg-[#EFF6FF] flex items-start gap-3">
+          <Info size={16} className="text-[#2563EB] shrink-0 mt-0.5" />
+          <p className="text-xs text-[#1E293B] leading-relaxed">
             <strong>Correlation vs. Causation Notice:</strong> Suspicion scores are heuristic hypotheses based on commit
             timing and modified file overlap with error traces. Always verify the diff before attributing root cause.
           </p>
@@ -73,22 +73,22 @@ export default function CommitsPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="badge-warning">Rank #{item.rank}</span>
-                      <code className="text-xs font-mono text-blue-400">{item.sha.slice(0, 7)}</code>
-                      <span className="text-xs text-slate-400">{item.repository_name}</span>
+                      <code className="text-xs font-mono font-semibold text-[#2563EB] bg-[#EFF6FF] px-1.5 py-0.5 rounded">{item.sha.slice(0, 7)}</code>
+                      <span className="text-xs text-[#64748B]">{item.repository_name}</span>
                       {item.is_demo && <span className="badge-demo">Demo</span>}
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-100 mt-1.5">{item.message}</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      By <strong>{item.author_name}</strong> · {new Date(item.committed_at).toLocaleString()} ·{' '}
-                      <Link to={`/workflows/${item.workflow_run_id}`} className="text-blue-400 hover:underline">
+                    <h3 className="text-sm font-semibold text-[#1E293B] mt-1.5">{item.message}</h3>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      By <strong className="text-[#1E293B]">{item.author_name}</strong> · {new Date(item.committed_at).toLocaleString()} ·{' '}
+                      <Link to={`/workflows/${item.workflow_run_id}`} className="text-[#2563EB] hover:underline font-medium">
                         {item.workflow_name}
                       </Link>
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <span className="text-lg font-bold text-amber-400">{Math.round(item.suspicion_score * 100)}%</span>
-                      <span className="block text-[10px] text-slate-500">suspicion</span>
+                      <span className="text-lg font-bold text-[#D97706]">{Math.round(item.suspicion_score * 100)}%</span>
+                      <span className="block text-[10px] text-[#64748B]">suspicion</span>
                     </div>
                     {item.html_url && (
                       <a href={item.html_url} target="_blank" rel="noreferrer" className="btn-secondary text-xs py-1.5 px-2.5 flex items-center gap-1">
@@ -100,7 +100,7 @@ export default function CommitsPage() {
 
                 <div className="space-y-1">
                   {item.reasons.map((r, i) => (
-                    <p key={i} className="text-xs text-slate-300">• {r}</p>
+                    <p key={i} className="text-xs text-[#64748B]">• {r}</p>
                   ))}
                 </div>
 
@@ -111,8 +111,8 @@ export default function CommitsPage() {
                         key={f}
                         className={`text-[11px] px-2 py-0.5 rounded ${
                           item.matched_files.includes(f)
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'bg-navy-800 text-slate-400'
+                            ? 'bg-amber-50 text-[#D97706] border border-amber-200 font-medium'
+                            : 'bg-slate-100 text-[#64748B]'
                         }`}
                       >
                         {f}

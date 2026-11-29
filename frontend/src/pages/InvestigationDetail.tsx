@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Brain, FileText, ThumbsUp, ThumbsDown, CheckCircle,
-  ChevronDown, ChevronUp, Loader2
+  ChevronDown, ChevronUp, Loader2, Copy
 } from 'lucide-react'
 import { AppLayout, PageShell, PageHeader, LoadingState, ErrorState } from '../layouts/AppLayout'
 import { investigationApi, prReportApi, getAxiosErrorMessage } from '../services/api'
@@ -20,7 +20,6 @@ export default function InvestigationDetailPage() {
   const [showEvidence, setShowEvidence] = useState(true)
   const [generatingReport, setGeneratingReport] = useState(false)
 
-  // Feedback form state
   const [isHelpful, setIsHelpful] = useState<boolean | undefined>(undefined)
   const [commitResponsible, setCommitResponsible] = useState<boolean | undefined>(undefined)
   const [flakyConfirmed, setFlakyConfirmed] = useState<boolean | undefined>(undefined)
@@ -41,6 +40,26 @@ export default function InvestigationDetailPage() {
   }
 
   useEffect(() => { load() }, [id])
+
+  const handleCopyReport = () => {
+    if (!inv) return
+    const text = [
+      `# Triage AI Investigation: ${inv.workflow_name}`,
+      `Repository: ${inv.repository_name} | Branch: ${inv.branch} | Commit: ${inv.commit_sha.slice(0, 7)}`,
+      `Confidence: ${inv.confidence_label.toUpperCase()} (${Math.round(inv.confidence_score * 100)}%) via ${inv.provider}`,
+      '',
+      '## Failure Summary',
+      inv.failure_summary,
+      '',
+      '## Likely Root Cause',
+      inv.likely_root_cause,
+      '',
+      '## Suggested Debugging Steps',
+      ...inv.suggested_steps.map((s, i) => `${i + 1}. ${s}`),
+    ].join('\n')
+    navigator.clipboard.writeText(text)
+    success('AI investigation report copied to clipboard.')
+  }
 
   const handleGenerateReport = async () => {
     if (!inv) return
@@ -82,7 +101,7 @@ export default function InvestigationDetailPage() {
   return (
     <AppLayout>
       <PageShell>
-        <Link to="/investigations" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 mb-4">
+        <Link to="/investigations" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#2563EB] mb-4">
           <ArrowLeft size={13} /> Back to Investigations
         </Link>
 
@@ -92,10 +111,13 @@ export default function InvestigationDetailPage() {
         {!loading && !err && inv && (
           <div className="space-y-6">
             <PageHeader
-              title={`Investigation: ${inv.workflow_name}`}
+              title={`AI Investigation: ${inv.workflow_name}`}
               subtitle={`${inv.repository_name} · Branch ${inv.branch} · Commit ${inv.commit_sha.slice(0, 7)}`}
               action={
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button onClick={handleCopyReport} className="btn-secondary text-sm flex items-center gap-1.5">
+                    <Copy size={14} /> Copy Report
+                  </button>
                   <button onClick={handleGenerateReport} disabled={generatingReport} className="btn-primary text-sm flex items-center gap-1.5">
                     {generatingReport ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
                     {inv.pr_reports.length > 0 ? 'Update PR Report' : 'Generate PR Report'}
@@ -105,11 +127,13 @@ export default function InvestigationDetailPage() {
             />
 
             {/* Primary Summary & Root Cause */}
-            <div className="card p-6 space-y-4">
+            <div className="card p-6 space-y-4 border-purple-200">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <Brain size={18} className="text-purple-400" />
-                  <h2 className="text-sm font-semibold text-slate-100">Failure Summary & Likely Root Cause</h2>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-200 text-[#7C3AED] flex items-center justify-center">
+                    <Brain size={17} />
+                  </div>
+                  <h2 className="text-sm font-semibold text-[#1E293B]">Failure Summary & Likely Root Cause</h2>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="badge-purple">{inv.provider} · {inv.model_name}</span>
@@ -119,39 +143,39 @@ export default function InvestigationDetailPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-lg bg-navy-800/70 border border-slate-700/40 space-y-2">
-                <p className="text-xs uppercase tracking-wider text-slate-400">Summary</p>
-                <p className="text-sm text-slate-100 leading-relaxed">{inv.failure_summary}</p>
+              <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Failure Summary</p>
+                <p className="text-sm text-[#1E293B] leading-relaxed">{inv.failure_summary}</p>
               </div>
 
-              <div className="p-4 rounded-lg bg-blue-500/5 border border-blue-500/20 space-y-2">
-                <p className="text-xs uppercase tracking-wider text-blue-400">Likely Root Cause</p>
-                <p className="text-sm text-slate-200 leading-relaxed">{inv.likely_root_cause}</p>
+              <div className="p-4 rounded-lg bg-[#EFF6FF] border border-blue-200 space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">Likely Root Cause</p>
+                <p className="text-sm text-[#1E293B] leading-relaxed">{inv.likely_root_cause}</p>
               </div>
 
               {inv.uncertainty_notes && (
-                <p className="text-xs text-slate-400 italic">{inv.uncertainty_notes}</p>
+                <p className="text-xs text-[#64748B] italic">{inv.uncertainty_notes}</p>
               )}
             </div>
 
             {/* Observed Facts vs AI Hypotheses */}
             <div className="grid md:grid-cols-2 gap-6">
               <div className="card p-5">
-                <h3 className="text-sm font-semibold text-emerald-400 mb-3">Directly Observed Facts</h3>
+                <h3 className="text-sm font-semibold text-[#16A34A] mb-3">Directly Observed Facts</h3>
                 {inv.observed_facts.length === 0 ? (
-                  <p className="text-xs text-slate-500">No separate observed facts recorded.</p>
+                  <p className="text-xs text-[#64748B]">No separate observed facts recorded.</p>
                 ) : (
-                  <ul className="space-y-2 text-xs text-slate-300">
+                  <ul className="space-y-2 text-xs text-[#1E293B]">
                     {inv.observed_facts.map((f, i) => <li key={i}>• {f}</li>)}
                   </ul>
                 )}
               </div>
               <div className="card p-5">
-                <h3 className="text-sm font-semibold text-purple-400 mb-3">AI Hypotheses (Verify Locally)</h3>
+                <h3 className="text-sm font-semibold text-[#7C3AED] mb-3">AI Hypotheses (Verify Locally)</h3>
                 {inv.ai_hypotheses.length === 0 ? (
-                  <p className="text-xs text-slate-500">No separate hypotheses recorded.</p>
+                  <p className="text-xs text-[#64748B]">No separate hypotheses recorded.</p>
                 ) : (
-                  <ul className="space-y-2 text-xs text-slate-300">
+                  <ul className="space-y-2 text-xs text-[#1E293B]">
                     {inv.ai_hypotheses.map((h, i) => <li key={i}>• {h}</li>)}
                   </ul>
                 )}
@@ -162,7 +186,7 @@ export default function InvestigationDetailPage() {
             <div className="card p-5">
               <button
                 onClick={() => setShowEvidence(s => !s)}
-                className="w-full flex items-center justify-between text-sm font-semibold text-slate-200"
+                className="w-full flex items-center justify-between text-sm font-semibold text-[#1E293B]"
               >
                 <span>Supporting Log Evidence ({inv.supporting_evidence.length})</span>
                 {showEvidence ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -170,7 +194,7 @@ export default function InvestigationDetailPage() {
               {showEvidence && (
                 <div className="mt-4 space-y-3">
                   {inv.supporting_evidence.length === 0 ? (
-                    <p className="text-xs text-slate-500">No log excerpts attached.</p>
+                    <p className="text-xs text-[#64748B]">No log excerpts attached.</p>
                   ) : (
                     inv.supporting_evidence.map((ev, i) => (
                       <pre key={i} className="log-panel max-h-56">{ev}</pre>
@@ -180,24 +204,24 @@ export default function InvestigationDetailPage() {
               )}
             </div>
 
-            {/* Suggested Debugging Actions & Related Files */}
+            {/* Suggested Debugging Actions & Suspect Changes */}
             <div className="grid md:grid-cols-2 gap-6">
               <div className="card p-5">
-                <h3 className="text-sm font-semibold text-slate-200 mb-3">Suggested Debugging Steps</h3>
-                <ol className="space-y-2 text-xs text-slate-300 list-decimal list-inside">
+                <h3 className="text-sm font-semibold text-[#1E293B] mb-3">Step-by-Step Debugging Recommendations</h3>
+                <ol className="space-y-2 text-xs text-[#1E293B] list-decimal list-inside leading-relaxed">
                   {inv.suggested_steps.map((s, i) => <li key={i}>{s}</li>)}
                 </ol>
               </div>
               <div className="card p-5">
-                <h3 className="text-sm font-semibold text-slate-200 mb-3">Related Files & Suspect Commits</h3>
+                <h3 className="text-sm font-semibold text-[#1E293B] mb-3">Related Files & Suspect Code Changes</h3>
                 <div className="flex flex-wrap gap-1.5 mb-4">
                   {inv.related_files.map(f => (
-                    <code key={f} className="text-xs bg-navy-800 px-2 py-1 rounded text-blue-300">{f}</code>
+                    <code key={f} className="text-xs bg-[#EFF6FF] border border-blue-200 px-2 py-1 rounded text-[#2563EB]">{f}</code>
                   ))}
                 </div>
                 {inv.suspect_commits.map(c => (
-                  <div key={c.id} className="text-xs p-2.5 rounded bg-navy-800/60 mb-2">
-                    <span className="font-mono text-amber-400">#{c.rank} {c.sha.slice(0, 7)}</span> — {c.message}
+                  <div key={c.id} className="text-xs p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] mb-2">
+                    <span className="font-mono font-semibold text-[#D97706]">#{c.rank} {c.sha.slice(0, 7)}</span> — <span className="text-[#1E293B]">{c.message}</span>
                   </div>
                 ))}
               </div>
@@ -205,18 +229,18 @@ export default function InvestigationDetailPage() {
 
             {/* Developer Feedback Controls */}
             <div className="card p-6">
-              <h3 className="text-sm font-semibold text-slate-100 mb-4">Submit Investigation Feedback</h3>
+              <h3 className="text-sm font-semibold text-[#1E293B] mb-4">Submit Investigation Feedback</h3>
               <form onSubmit={handleFeedback} className="space-y-4">
                 <div className="grid md:grid-cols-3 gap-4">
                   <div>
-                    <p className="text-xs text-slate-400 mb-2">Was this AI explanation helpful?</p>
+                    <p className="text-xs text-[#64748B] mb-2">Was this AI explanation helpful?</p>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setIsHelpful(true)}
-                        className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 ${isHelpful === true ? 'ring-2 ring-emerald-500 text-emerald-400' : ''}`}>
+                        className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 ${isHelpful === true ? 'ring-2 ring-[#16A34A] text-[#16A34A] bg-emerald-50' : ''}`}>
                         <ThumbsUp size={13} /> Helpful
                       </button>
                       <button type="button" onClick={() => setIsHelpful(false)}
-                        className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 ${isHelpful === false ? 'ring-2 ring-red-500 text-red-400' : ''}`}>
+                        className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 ${isHelpful === false ? 'ring-2 ring-[#DC2626] text-[#DC2626] bg-red-50' : ''}`}>
                         <ThumbsDown size={13} /> Not helpful
                       </button>
                     </div>
@@ -224,14 +248,14 @@ export default function InvestigationDetailPage() {
 
                   {inv.suspect_commits.length > 0 && (
                     <div>
-                      <p className="text-xs text-slate-400 mb-2">Was top suspect commit ({inv.suspect_commits[0].sha.slice(0, 7)}) responsible?</p>
+                      <p className="text-xs text-[#64748B] mb-2">Was top suspect commit ({inv.suspect_commits[0].sha.slice(0, 7)}) responsible?</p>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => setCommitResponsible(true)}
-                          className={`btn-secondary text-xs py-1.5 px-3 ${commitResponsible === true ? 'ring-2 ring-emerald-500 text-emerald-400' : ''}`}>
+                          className={`btn-secondary text-xs py-1.5 px-3 ${commitResponsible === true ? 'ring-2 ring-[#16A34A] text-[#16A34A] bg-emerald-50' : ''}`}>
                           Yes, accurate
                         </button>
                         <button type="button" onClick={() => setCommitResponsible(false)}
-                          className={`btn-secondary text-xs py-1.5 px-3 ${commitResponsible === false ? 'ring-2 ring-red-500 text-red-400' : ''}`}>
+                          className={`btn-secondary text-xs py-1.5 px-3 ${commitResponsible === false ? 'ring-2 ring-[#DC2626] text-[#DC2626] bg-red-50' : ''}`}>
                           No
                         </button>
                       </div>
@@ -240,14 +264,14 @@ export default function InvestigationDetailPage() {
 
                   {inv.flaky_tests.length > 0 && (
                     <div>
-                      <p className="text-xs text-slate-400 mb-2">Confirm flaky test classification?</p>
+                      <p className="text-xs text-[#64748B] mb-2">Confirm flaky test classification?</p>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => setFlakyConfirmed(true)}
-                          className={`btn-secondary text-xs py-1.5 px-3 ${flakyConfirmed === true ? 'ring-2 ring-emerald-500 text-emerald-400' : ''}`}>
+                          className={`btn-secondary text-xs py-1.5 px-3 ${flakyConfirmed === true ? 'ring-2 ring-[#16A34A] text-[#16A34A] bg-emerald-50' : ''}`}>
                           Confirm
                         </button>
                         <button type="button" onClick={() => setFlakyConfirmed(false)}
-                          className={`btn-secondary text-xs py-1.5 px-3 ${flakyConfirmed === false ? 'ring-2 ring-red-500 text-red-400' : ''}`}>
+                          className={`btn-secondary text-xs py-1.5 px-3 ${flakyConfirmed === false ? 'ring-2 ring-[#DC2626] text-[#DC2626] bg-red-50' : ''}`}>
                           Reject
                         </button>
                       </div>
@@ -257,7 +281,7 @@ export default function InvestigationDetailPage() {
 
                 <textarea
                   className="input text-xs h-20"
-                  placeholder="Optional developer notes on root cause accuracy..."
+                  placeholder="Optional developer notes on root cause accuracy…"
                   value={comment}
                   onChange={e => setComment(e.target.value)}
                 />
@@ -269,11 +293,11 @@ export default function InvestigationDetailPage() {
               </form>
 
               {inv.feedback_entries.length > 0 && (
-                <div className="mt-5 pt-4 border-t border-slate-700/40 space-y-2">
-                  <p className="text-xs font-medium text-slate-400">Previous Feedback ({inv.feedback_entries.length})</p>
+                <div className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2">
+                  <p className="text-xs font-medium text-[#64748B]">Previous Feedback ({inv.feedback_entries.length})</p>
                   {inv.feedback_entries.map(fb => (
-                    <div key={fb.id} className="text-xs p-2.5 rounded bg-navy-800/50 flex items-center justify-between gap-2">
-                      <span className="text-slate-300">{fb.comment || 'Rating submitted'}</span>
+                    <div key={fb.id} className="text-xs p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2">
+                      <span className="text-[#1E293B]">{fb.comment || 'Rating submitted'}</span>
                       <span className={fb.is_helpful ? 'badge-success' : fb.is_helpful === false ? 'badge-danger' : 'badge-gray'}>
                         {fb.is_helpful ? 'Helpful' : fb.is_helpful === false ? 'Not Helpful' : 'Feedback'}
                       </span>

@@ -34,6 +34,23 @@ def test_log_parser_extracts_python_traceback_and_tests():
     assert "app/auth.py" in bundle.referenced_files
 
 
+def test_log_parser_extracts_pytest_assertions_and_did_not_raise():
+    sample_log = (
+        "===== JOB LOG: test.txt =====\n"
+        "2026-11-29T10:00:01Z tests/test_library.py::test_borrow_book FAILED [ 33%]\n"
+        "2026-11-29T10:00:01Z tests/test_library.py::test_duplicate_member FAILED [ 66%]\n"
+        "2026-11-29T10:00:01Z tests/test_library.py::test_list_books PASSED [100%]\n"
+        "2026-11-29T10:00:02Z FAILED tests/test_library.py::test_borrow_book - AssertionError: assert 3 == 4\n"
+        "2026-11-29T10:00:02Z FAILED tests/test_library.py::test_duplicate_member - Failed: DID NOT RAISE <class 'ValueError'>\n"
+    )
+    parsed = parse_workflow_log(sample_log)
+    assert len(parsed.test_results) == 3
+    assert sum(1 for t in parsed.test_results if t.status == "failed") == 2
+    assert sum(1 for t in parsed.test_results if t.status == "passed") == 1
+    assert len(parsed.errors) == 2
+    assert all(e.category == "assertion" for e in parsed.errors)
+
+
 def test_error_normalization_and_similarity():
     msg1 = "2026-11-28T10:00:01Z TypeError: Cannot read properties of undefined at line 42 (0x7fff1234)"
     msg2 = "2026-11-29T11:22:33Z TypeError: Cannot read properties of undefined at line 88 (0x7fffabcd)"

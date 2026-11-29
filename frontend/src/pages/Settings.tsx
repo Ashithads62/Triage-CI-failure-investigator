@@ -23,7 +23,6 @@ export default function SettingsPage() {
   const { success, error: toastError } = useToast()
 
   const [name, setName] = useState(user?.name || '')
-  const [theme, setTheme] = useState(user?.preferred_theme || 'dark')
   const [flakyMinRuns, setFlakyMinRuns] = useState(user?.flaky_min_runs || 3)
   const [savingProfile, setSavingProfile] = useState(false)
 
@@ -50,7 +49,6 @@ export default function SettingsPage() {
   useEffect(() => {
     if (user) {
       setName(user.name)
-      setTheme(user.preferred_theme)
       setFlakyMinRuns(user.flaky_min_runs)
     }
     loadStatus()
@@ -62,10 +60,9 @@ export default function SettingsPage() {
       setSavingProfile(true)
       await authApi.updateProfile({
         name: name.trim(),
-        preferred_theme: theme,
+        preferred_theme: 'light',
         flaky_min_runs: Number(flakyMinRuns),
       })
-      document.documentElement.classList.toggle('dark', theme === 'dark')
       await refresh()
       await loadStatus()
       success('Profile & preferences saved.')
@@ -124,27 +121,17 @@ export default function SettingsPage() {
         <PageHeader title="Settings" subtitle="Manage profile, GitHub integration, AI provider status, and security" />
 
         <div className="grid lg:grid-cols-2 gap-6">
-          {/* Profile & Analysis Preferences */}
           <div className="card p-6">
-            <h2 className="text-sm font-semibold text-slate-100 mb-4">Profile & Analysis Preferences</h2>
+            <h2 className="text-sm font-semibold text-[#1E293B] mb-4">Profile & Analysis Preferences</h2>
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Full Name</label>
+                <label className="block text-xs font-medium text-[#1E293B] mb-1">Full Name</label>
                 <input className="input text-sm" value={name} onChange={e => setName(e.target.value)} required />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Theme</label>
-                  <select className="input text-sm" value={theme} onChange={e => setTheme(e.target.value)}>
-                    <option value="dark">Dark (Navy)</option>
-                    <option value="light">Light</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Flaky Min History Runs</label>
-                  <input className="input text-sm" type="number" min={2} max={20} value={flakyMinRuns}
-                    onChange={e => setFlakyMinRuns(Number(e.target.value))} />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-[#1E293B] mb-1">Flaky Test Minimum History Runs</label>
+                <input className="input text-sm" type="number" min={2} max={20} value={flakyMinRuns}
+                  onChange={e => setFlakyMinRuns(Number(e.target.value))} />
               </div>
               <button type="submit" disabled={savingProfile} className="btn-primary text-sm flex items-center gap-2">
                 {savingProfile && <Loader2 size={14} className="animate-spin" />}
@@ -153,19 +140,18 @@ export default function SettingsPage() {
             </form>
           </div>
 
-          {/* Security / Password */}
           <div className="card p-6">
-            <h2 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-              <Shield size={15} className="text-blue-400" /> Security & Password
+            <h2 className="text-sm font-semibold text-[#1E293B] mb-4 flex items-center gap-2">
+              <Shield size={15} className="text-[#2563EB]" /> Security & Password
             </h2>
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Current Password</label>
+                <label className="block text-xs font-medium text-[#1E293B] mb-1">Current Password</label>
                 <input className="input text-sm" type="password" value={pwForm.current_password}
                   onChange={e => setPwForm(f => ({ ...f, current_password: e.target.value }))} required />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">New Password (min 8 chars)</label>
+                <label className="block text-xs font-medium text-[#1E293B] mb-1">New Password (min 8 chars)</label>
                 <input className="input text-sm" type="password" value={pwForm.new_password}
                   onChange={e => setPwForm(f => ({ ...f, new_password: e.target.value }))} required />
               </div>
@@ -175,22 +161,21 @@ export default function SettingsPage() {
             </form>
           </div>
 
-          {/* GitHub Integration */}
           <div className="card p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <GitBranch size={15} className="text-emerald-400" /> GitHub Integration
+            <h2 className="text-sm font-semibold text-[#1E293B] flex items-center gap-2">
+              <GitBranch size={15} className="text-[#16A34A]" /> GitHub Integration
             </h2>
             {user?.github_connected ? (
               <div className="space-y-3">
-                <p className="text-xs text-emerald-400">
+                <p className="text-xs text-[#16A34A] font-medium">
                   Connected as <strong>@{user.github_username}</strong> (token encrypted at rest).
                 </p>
                 <button onClick={handleDisconnectGitHub} className="btn-danger text-xs">Disconnect GitHub</button>
               </div>
             ) : (
               <form onSubmit={handleConnectPAT} className="space-y-3">
-                <p className="text-xs text-slate-400">
-                  Connect using a scoped GitHub Personal Access Token (<code>repo</code> scope) or configure GitHub OAuth in backend env.
+                <p className="text-xs text-[#64748B]">
+                  Connect using a scoped GitHub Personal Access Token (<code className="bg-slate-100 px-1 rounded">repo</code> scope) or configure GitHub OAuth in backend env.
                 </p>
                 <input className="input text-xs font-mono" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
                   value={pat} onChange={e => setPat(e.target.value)} />
@@ -201,27 +186,26 @@ export default function SettingsPage() {
             )}
           </div>
 
-          {/* AI Provider & Queue Status */}
           <div className="card p-6">
-            <h2 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-              <Brain size={15} className="text-purple-400" /> AI & Infrastructure Status
+            <h2 className="text-sm font-semibold text-[#1E293B] mb-4 flex items-center gap-2">
+              <Brain size={15} className="text-[#7C3AED]" /> AI & Infrastructure Status
             </h2>
             {loadingStatus ? <LoadingState message="Checking status…" /> : status && (
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between p-2.5 rounded bg-navy-800/50">
-                  <span className="text-slate-400">AI Provider</span>
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B]">AI Provider</span>
                   <span className={status.gemini_configured ? 'badge-success' : 'badge-warning'}>
                     {status.gemini_configured ? `Gemini (${status.gemini_model})` : 'Rule-Based Fallback'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-2.5 rounded bg-navy-800/50">
-                  <span className="text-slate-400 flex items-center gap-1.5"><Server size={12} /> Background Queue</span>
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B] flex items-center gap-1.5"><Server size={12} /> Background Queue</span>
                   <span className={status.redis_connected ? 'badge-success' : 'badge-info'}>
                     {status.redis_connected ? 'Redis + RQ Connected' : 'Inline Fallback Mode'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-2.5 rounded bg-navy-800/50">
-                  <span className="text-slate-400">Webhook Signature Secret</span>
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B]">Webhook Signature Secret</span>
                   <span className={status.github_webhook_secret_configured ? 'badge-success' : 'badge-gray'}>
                     {status.github_webhook_secret_configured ? 'Configured' : 'Not Set'}
                   </span>
