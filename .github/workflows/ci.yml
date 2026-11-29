@@ -26,7 +26,7 @@ jobs:
         env:
           DATABASE_URL: sqlite:///./ci_check.db
       - name: Run Pytest suite
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v 
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest
