@@ -2,7 +2,7 @@
 import axios, { AxiosError } from 'axios'
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE,
@@ -10,25 +10,127 @@ export const api: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Read CSRF token from cookie and add to mutating requests
-function getCSRFToken(): string | null {
-  const match = document.cookie.match(/triage_csrf_token=([^;]+)/)
-  return match ? decodeURIComponent(match[1]) : null
+const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+const PRE_AUTH_PATHS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/demo-login',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+]
+
+let inMemoryCsrfToken: string | null = null
+let csrfFetchPromise: Promise<string | null> | null = null
+
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _csrfRetry?: boolean
 }
 
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const method = (config.method || '').toUpperCase()
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = getCSRFToken()
-    if (csrf) config.headers['X-CSRF-Token'] = csrf
+function extractHeaderToken(headers: unknown): string | null {
+  if (!headers || typeof headers !== 'object') return null
+  const maybeGetter = (headers as { get?: (key: string) => unknown }).get
+  if (typeof maybeGetter === 'function') {
+    const val = maybeGetter.call(headers, 'x-csrf-token')
+    if (typeof val === 'string' && val.trim()) return val.trim()
+  }
+  const raw = (headers as Record<string, unknown>)['x-csrf-token']
+    ?? (headers as Record<string, unknown>)['X-CSRF-Token']
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null
+}
+
+export function setCSRFToken(token: string | null): void {
+  inMemoryCsrfToken = token && token.trim() ? token.trim() : null
+}
+
+// Read CSRF token from cookie (same-origin) or in-memory token (cross-origin)
+export function getCSRFToken(): string | null {
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)triage_csrf_token=([^;]+)/)
+    if (match) {
+      const cookieToken = decodeURIComponent(match[1])
+      inMemoryCsrfToken = cookieToken
+      return cookieToken
+    }
+  }
+  return inMemoryCsrfToken
+}
+
+export async function fetchCSRFToken(): Promise<string | null> {
+  if (!csrfFetchPromise) {
+    csrfFetchPromise = api
+      .get<{ csrf_token: string }>('/api/auth/csrf')
+      .then((res) => {
+        const token = res.data?.csrf_token || extractHeaderToken(res.headers)
+        setCSRFToken(token)
+        return inMemoryCsrfToken
+      })
+      .catch(() => null)
+      .finally(() => {
+        csrfFetchPromise = null
+      })
+  }
+  return csrfFetchPromise
+}
+
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const method = (config.method || 'GET').toUpperCase()
+  if (!SAFE_HTTP_METHODS.has(method)) {
+    const url = config.url || ''
+    const isPreAuth = PRE_AUTH_PATHS.some((path) => url.endsWith(path))
+    let csrf = getCSRFToken()
+    if (!csrf && !isPreAuth && !url.endsWith('/api/auth/csrf')) {
+      csrf = await fetchCSRFToken()
+    }
+    if (csrf) {
+      config.headers['X-CSRF-Token'] = csrf
+    }
   }
   return config
 })
 
 api.interceptors.response.use(
-  (res) => res,
-  (err: AxiosError) => {
+  (res) => {
+    const headerToken = extractHeaderToken(res.headers)
+    if (headerToken) {
+      setCSRFToken(headerToken)
+    } else if (
+      res.data &&
+      typeof res.data === 'object' &&
+      'csrf_token' in res.data &&
+      typeof (res.data as { csrf_token?: unknown }).csrf_token === 'string'
+    ) {
+      setCSRFToken((res.data as { csrf_token: string }).csrf_token)
+    }
+    if ((res.config.url || '').endsWith('/api/auth/logout')) {
+      setCSRFToken(null)
+    }
+    return res
+  },
+  async (err: AxiosError) => {
+    const originalConfig = err.config as RetriableRequestConfig | undefined
+    const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail
+    const isCsrfError =
+      err.response?.status === 403 &&
+      typeof detail === 'string' &&
+      detail.toLowerCase().includes('csrf')
+
+    if (
+      isCsrfError &&
+      originalConfig &&
+      !originalConfig._csrfRetry &&
+      !SAFE_HTTP_METHODS.has((originalConfig.method || 'GET').toUpperCase())
+    ) {
+      originalConfig._csrfRetry = true
+      setCSRFToken(null)
+      const freshToken = await fetchCSRFToken()
+      if (freshToken) {
+        originalConfig.headers['X-CSRF-Token'] = freshToken
+        return api.request(originalConfig)
+      }
+    }
+
     if (err.response?.status === 401) {
+      setCSRFToken(null)
       // Clear local auth state and redirect to login
       window.dispatchEvent(new CustomEvent('triage:unauthorized'))
     }

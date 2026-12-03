@@ -111,3 +111,79 @@ def test_forgot_and_reset_password_flow(client):
         ).status_code
         == 200
     )
+
+
+def test_cross_origin_csrf_endpoint_and_github_pat_protection(client, monkeypatch):
+    from app.integrations.github import GitHubClient
+
+    monkeypatch.setattr(
+        GitHubClient,
+        "get_authenticated_user",
+        lambda self: {"id": 4242, "login": "octocat"},
+    )
+
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Frank",
+            "email": "frank@example.com",
+            "password": "StrongPassword123!",
+            "seed_demo": False,
+        },
+    )
+    assert reg.status_code == 201
+
+    # Simulate cross-origin SPA refresh: fetch CSRF token from /api/auth/csrf and /api/auth/me header
+    csrf_resp = client.get("/api/auth/csrf")
+    assert csrf_resp.status_code == 200
+    csrf_token = csrf_resp.json()["csrf_token"]
+    assert csrf_token
+    assert csrf_resp.headers.get("X-CSRF-Token") == csrf_token
+
+    me_resp = client.get("/api/auth/me")
+    assert me_resp.status_code == 200
+    assert me_resp.headers.get("X-CSRF-Token") == csrf_token
+
+    # POST /api/github/token without X-CSRF-Token must still fail with 403
+    blocked = client.post(
+        "/api/github/token",
+        json={"access_token": "ghp_test_token_1234567890"},
+    )
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"] == "CSRF token validation failed."
+
+    # POST /api/github/token with mismatched X-CSRF-Token must fail with 403
+    mismatched = client.post(
+        "/api/github/token",
+        json={"access_token": "ghp_test_token_1234567890"},
+        headers={"X-CSRF-Token": "wrong-token"},
+    )
+    assert mismatched.status_code == 403
+
+    # POST /api/github/token with valid X-CSRF-Token succeeds
+    ok = client.post(
+        "/api/github/token",
+        json={"access_token": "ghp_test_token_1234567890"},
+        headers={"X-CSRF-Token": csrf_token},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["connected"] is True
+    assert ok.json()["github_username"] == "octocat"
+
+
+def test_production_cookie_and_cors_config():
+    from app.core.config import Settings
+
+    prod = Settings(
+        ENVIRONMENT="production",
+        FRONTEND_URL="https://triage-frontend-o2td.onrender.com/",
+        CORS_ORIGINS="https://triage-frontend-o2td.onrender.com/",
+    )
+    assert prod.effective_cookie_samesite == "none"
+    assert prod.effective_cookie_secure is True
+    assert "https://triage-frontend-o2td.onrender.com" in prod.cors_origins_list
+    assert "https://triage-frontend-o2td.onrender.com/" not in prod.cors_origins_list
+
+    local = Settings(ENVIRONMENT="development", FRONTEND_URL="http://localhost:5173")
+    assert local.effective_cookie_samesite == "lax"
+    assert local.effective_cookie_secure is False

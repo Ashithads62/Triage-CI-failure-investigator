@@ -50,10 +50,37 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
-        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-        if self.FRONTEND_URL and self.FRONTEND_URL not in origins:
-            origins.append(self.FRONTEND_URL)
+        origins = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        if self.FRONTEND_URL:
+            frontend_origin = self.FRONTEND_URL.strip().rstrip("/")
+            if frontend_origin and frontend_origin not in origins:
+                origins.append(frontend_origin)
         return origins
+
+    @property
+    def effective_cookie_samesite(self) -> str:
+        samesite = (self.COOKIE_SAMESITE or "lax").strip().lower()
+        if (
+            "COOKIE_SAMESITE" not in self.model_fields_set
+            and self.is_production
+            and self.FRONTEND_URL.strip().lower().startswith("https://")
+        ):
+            return "none"
+        if samesite not in {"lax", "strict", "none"}:
+            return "lax"
+        return samesite
+
+    @property
+    def effective_cookie_secure(self) -> bool:
+        if self.effective_cookie_samesite == "none":
+            return True
+        if (
+            "COOKIE_SECURE" not in self.model_fields_set
+            and self.is_production
+            and self.FRONTEND_URL.strip().lower().startswith("https://")
+        ):
+            return True
+        return bool(self.COOKIE_SECURE)
 
     @property
     def is_production(self) -> bool:

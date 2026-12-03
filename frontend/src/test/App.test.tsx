@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
-import { authApi, analyticsApi, repoApi, workflowApi, githubApi } from '../services/api'
+import { api, authApi, analyticsApi, repoApi, workflowApi, githubApi, setCSRFToken } from '../services/api'
 
 vi.mock('../services/api', async () => {
   const actual = await vi.importActual<typeof import('../services/api')>('../services/api')
@@ -182,5 +182,60 @@ describe('Triage Frontend', () => {
         expect.objectContaining({ owner: 'ashitha-dev', name: 'campus-api' })
       )
     })
+  })
+
+  it('fetches and attaches X-CSRF-Token for cross-origin POST requests but omits it on GET', async () => {
+    setCSRFToken(null)
+    document.cookie = 'triage_csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+
+    const seenRequests: Array<{ method?: string; url?: string; csrf?: unknown }> = []
+    const originalAdapter = api.defaults.adapter
+
+    api.defaults.adapter = async (config) => {
+      seenRequests.push({
+        method: config.method?.toUpperCase(),
+        url: config.url,
+        csrf: config.headers?.['X-CSRF-Token'],
+      })
+      if (config.url === '/api/auth/csrf') {
+        return {
+          data: { csrf_token: 'cross-origin-csrf-123' },
+          status: 200,
+          statusText: 'OK',
+          headers: { 'x-csrf-token': 'cross-origin-csrf-123' },
+          config,
+        }
+      }
+      if (config.url === '/api/github/token') {
+        return {
+          data: { connected: true, github_username: 'octocat' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      }
+      return {
+        data: {},
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+
+    try {
+      await api.get('/api/github/oauth/login')
+      await api.post('/api/github/token', { access_token: 'ghp_test_token_1234567890' })
+
+      expect(seenRequests).toEqual([
+        { method: 'GET', url: '/api/github/oauth/login', csrf: undefined },
+        { method: 'GET', url: '/api/auth/csrf', csrf: undefined },
+        { method: 'POST', url: '/api/github/token', csrf: 'cross-origin-csrf-123' },
+      ])
+    } finally {
+      api.defaults.adapter = originalAdapter
+      setCSRFToken(null)
+    }
   })
 })

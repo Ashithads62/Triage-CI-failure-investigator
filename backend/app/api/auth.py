@@ -3,7 +3,7 @@ import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import ACCESS_COOKIE_NAME, CSRF_COOKIE_NAME, get_current_user
@@ -35,6 +35,21 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
+def _set_csrf_cookie(response: Response, csrf_token: str) -> None:
+    settings = get_settings()
+    max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        httponly=False,
+        secure=settings.effective_cookie_secure,
+        samesite=settings.effective_cookie_samesite,
+        max_age=max_age,
+        path="/",
+    )
+    response.headers["X-CSRF-Token"] = csrf_token
+
+
 def _set_auth_cookies(response: Response, access_token: str, csrf_token: str) -> None:
     settings = get_settings()
     max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
@@ -42,20 +57,12 @@ def _set_auth_cookies(response: Response, access_token: str, csrf_token: str) ->
         key=ACCESS_COOKIE_NAME,
         value=access_token,
         httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
+        secure=settings.effective_cookie_secure,
+        samesite=settings.effective_cookie_samesite,
         max_age=max_age,
         path="/",
     )
-    response.set_cookie(
-        key=CSRF_COOKIE_NAME,
-        value=csrf_token,
-        httponly=False,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
-        max_age=max_age,
-        path="/",
-    )
+    _set_csrf_cookie(response, csrf_token)
 
 
 def _issue_auth_response(response: Response, user: User) -> AuthResponse:
@@ -129,15 +136,51 @@ def demo_login(response: Response, db: Session = Depends(get_db)):
     return _issue_auth_response(response, user)
 
 
+@router.get("/csrf")
+def get_csrf_token(request: Request, response: Response):
+    """Issue or return the active CSRF token for cross-origin SPA clients."""
+    csrf_token = request.cookies.get(CSRF_COOKIE_NAME)
+    if not csrf_token:
+        csrf_token = generate_csrf_token()
+        _set_csrf_cookie(response, csrf_token)
+    else:
+        response.headers["X-CSRF-Token"] = csrf_token
+    return {"csrf_token": csrf_token}
+
+
 @router.post("/logout")
 def logout(response: Response):
-    response.delete_cookie(ACCESS_COOKIE_NAME, path="/")
-    response.delete_cookie(CSRF_COOKIE_NAME, path="/")
+    settings = get_settings()
+    response.delete_cookie(
+        ACCESS_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=settings.effective_cookie_secure,
+        samesite=settings.effective_cookie_samesite,
+    )
+    response.delete_cookie(
+        CSRF_COOKIE_NAME,
+        path="/",
+        httponly=False,
+        secure=settings.effective_cookie_secure,
+        samesite=settings.effective_cookie_samesite,
+    )
     return {"message": "Logged out successfully."}
 
 
 @router.get("/me", response_model=UserResponse)
-def get_me(current_user: User = Depends(get_current_user)):
+def get_me(
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+):
+    if ACCESS_COOKIE_NAME in request.cookies:
+        csrf_token = request.cookies.get(CSRF_COOKIE_NAME)
+        if not csrf_token:
+            csrf_token = generate_csrf_token()
+            _set_csrf_cookie(response, csrf_token)
+        else:
+            response.headers["X-CSRF-Token"] = csrf_token
     return serialize_user(current_user)
 
 

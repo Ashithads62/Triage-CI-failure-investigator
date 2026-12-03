@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# Add backend/ to sys.path so "import app" works from any runner (local, CI, Docker)
+pythonpath = ["."]
+asyncio_mode = "strict"
+testpaths = ["tests"]

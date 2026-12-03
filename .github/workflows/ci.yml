@@ -12,21 +12,29 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      DATABASE_URL: sqlite:///./ci_check.db
+      ALLOW_INLINE_JOB_FALLBACK: "true"
+      GEMINI_API_KEY: ""
+      GITHUB_WEBHOOK_SECRET: "ci-test-secret"
+      ENCRYPTION_KEY: ""
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
       - name: Install backend dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
+
       - name: Run Alembic migrations check
         run: alembic upgrade head
-        env:
-          DATABASE_URL: sqlite:///./ci_check.db
+
       - name: Run Pytest suite
-        run: python -m pytest tests/ -v 
+        run: python -m pytest tests/ -v --tb=short
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest
@@ -35,14 +43,18 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
       - name: Install frontend dependencies
         run: npm ci
+
       - name: Run Vitest suite
         run: npm test
+
       - name: Build production bundle
         run: npm run build

@@ -62,8 +62,9 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
 
 def _get_fernet() -> Fernet:
     settings = get_settings()
-    if settings.ENCRYPTION_KEY:
-        key_bytes = settings.ENCRYPTION_KEY.encode("utf-8")
+    encryption_key = settings.ENCRYPTION_KEY.strip()
+    if encryption_key:
+        key_bytes = encryption_key.encode("utf-8")
         return Fernet(key_bytes)
     digest = hashlib.sha256(settings.JWT_SECRET_KEY.encode("utf-8")).digest()
     fernet_key = base64.urlsafe_b64encode(digest)
